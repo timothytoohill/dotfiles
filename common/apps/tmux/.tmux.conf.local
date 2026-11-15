@@ -297,13 +297,14 @@ tmux_conf_theme_status_left=" ❐ #S | ↑#{?uptime_y, #{uptime_y}y,}#{?uptime_d
 # depth and deliberately preserves it -- collapsing both fields into one
 # segment and changing the colouring.
 #
-# UTC is shown as well, in the same %R format, directly after the Eastern
-# time and without a label: the order is what tells them apart. The date that
-# follows is still the Eastern one, even in the last four or five hours of
-# every Eastern day, when UTC is already on the next. UTC also shells out,
-# with date -u, rather than using tmux's own %R: that follows the host's
-# timezone, and not every host this file is installed on is on UTC.
-tmux_conf_theme_status_right=" #{prefix}#{mouse}#{pairing}#{synchronized}#{?battery_status, #{battery_status},}#{?battery_bar, #{battery_bar},}#{?battery_percentage, #{battery_percentage},} , #(TZ=America/New_York date +'%%R') , #(date -u +'%%R') , #(TZ=America/New_York date +'%%d %%b') | #{username}#{root} | #{hostname} "
+# UTC is shown as well, in the same %R format, after the Eastern time and
+# date and without a label: the position is what tells the two times apart.
+# The date is the Eastern one and stays next to the Eastern time. UTC gets no
+# date of its own, though for the last four or five hours of every Eastern
+# day it is already on the next. UTC also shells out, with date -u, rather
+# than using tmux's own %R: that follows the host's timezone, and not every
+# host this file is installed on is on UTC.
+tmux_conf_theme_status_right=" #{prefix}#{mouse}#{pairing}#{synchronized}#{?battery_status, #{battery_status},}#{?battery_bar, #{battery_bar},}#{?battery_percentage, #{battery_percentage},} , #(TZ=America/New_York date +'%%R') , #(TZ=America/New_York date +'%%d %%b') , #(date -u +'%%R') | #{username}#{root} | #{hostname} "
 
 # status left style
 tmux_conf_theme_status_left_fg="$tmux_conf_theme_colour_6,$tmux_conf_theme_colour_7,$tmux_conf_theme_colour_8"

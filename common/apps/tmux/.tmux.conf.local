@@ -296,7 +296,15 @@ tmux_conf_theme_status_left=" ❐ #S | ↑#{?uptime_y, #{uptime_y}y,}#{?uptime_d
 # would place that comma inside #( ), where oh-my-tmux's parser tracks bracket
 # depth and deliberately preserves it -- collapsing both fields into one
 # segment and changing the colouring.
-tmux_conf_theme_status_right=" #{prefix}#{mouse}#{pairing}#{synchronized}#{?battery_status, #{battery_status},}#{?battery_bar, #{battery_bar},}#{?battery_percentage, #{battery_percentage},} , #(TZ=America/New_York date +'%%R') , #(TZ=America/New_York date +'%%d %%b') | #{username}#{root} | #{hostname} "
+#
+# UTC is shown as well, in the same %R format and labelled, since two bare
+# times side by side would not say which is which. It sits to the left of the
+# Eastern time so the date stays next to the time it belongs to: the date is
+# the Eastern one, and for the last four or five hours of every Eastern day
+# UTC is already on the next. It also shells out, with date -u, rather than
+# using tmux's own %R: that follows the host's timezone, and not every host
+# this file is installed on is on UTC.
+tmux_conf_theme_status_right=" #{prefix}#{mouse}#{pairing}#{synchronized}#{?battery_status, #{battery_status},}#{?battery_bar, #{battery_bar},}#{?battery_percentage, #{battery_percentage},} , #(date -u +'%%R UTC') , #(TZ=America/New_York date +'%%R') , #(TZ=America/New_York date +'%%d %%b') | #{username}#{root} | #{hostname} "
 
 # status left style
 tmux_conf_theme_status_left_fg="$tmux_conf_theme_colour_6,$tmux_conf_theme_colour_7,$tmux_conf_theme_colour_8"

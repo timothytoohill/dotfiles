@@ -319,11 +319,11 @@ On yes, setup:
 3. installs V2, and if that fails, reinstalls V1 so the machine is never left
    without opencode.
 
-An install-script copy of either version in `~/.opencode` is removed once
+An install-script copy of either version in `~/.opencode/bin` is removed once
 brew's V2 is installed and runs, as below.
 
 **Hand-installed copies are removed once brew provides the tool.** Vendor
-install scripts drop binaries into `~/.opencode`, `~/.local/bin` or
+install scripts drop binaries into `~/.opencode/bin`, `~/.local/bin` or
 `/usr/local/bin`, all of which sit ahead of Homebrew on `PATH` — so the old
 copy keeps winning and quietly goes stale, since nothing upgrades it. That is a
 real failure mode, not a hypothetical: the hand-installed `bd` was two releases
@@ -336,4 +336,5 @@ so a failed install can never leave you with no copy at all. Only the exact
 listed paths are touched. No application data is involved — opencode's sessions,
 credentials and config live in `~/.local/share/opencode`,
 `~/.local/state/opencode` and `~/.config/opencode`, none of which this goes
-near.
+near. Of `~/.opencode` only `bin` is removed: V2's plan agent keeps its plan
+files in `~/.opencode/plan`, and the directory can hold configuration too.

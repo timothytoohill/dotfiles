@@ -489,16 +489,23 @@ stage_brew() {
 #
 # The binary name is listed separately because it does not always match the
 # formula (kubernetes-cli ships kubectl, beads ships bd). Only these exact
-# paths are ever removed; user data is not involved. opencode is the clearest
-# case -- its 239M private prefix holds no state at all, since sessions live
-# in ~/.local/share/opencode and config in ~/.config/opencode.
+# paths are ever removed; user data is not involved.
+#
+# For opencode that means ~/.opencode/bin and never ~/.opencode itself. The
+# whole prefix used to be removed, on the grounds that it held nothing but the
+# binary -- sessions live in ~/.local/share/opencode and config in
+# ~/.config/opencode. That stopped being true with V2: its plan agent writes
+# plan files to ~/.opencode/plan, and ~/.opencode is also read as a .opencode
+# config directory (opencode.json, agents, commands, skills, plugins) by any
+# session started under $HOME. Removing the prefix deleted all of that on
+# every run, since brew's V2 is always installed by then.
 #
 # opencode appears twice because both major versions' install scripts use the
-# same prefix, ~/.opencode/bin, and either brew formula supersedes it. The V1
-# entry still matters on machines where the upgrade to V2 was declined.
+# same directory, ~/.opencode/bin, and either brew formula supersedes it. The
+# V1 entry still matters on machines where the upgrade to V2 was declined.
 SHADOWED=(
-    "opencode-v2|opencode|$HOME/.opencode"
-    "opencode|opencode|$HOME/.opencode"
+    "opencode-v2|opencode|$HOME/.opencode/bin"
+    "opencode|opencode|$HOME/.opencode/bin"
     "uv|uv|$HOME/.local/bin/uv|$HOME/.local/bin/uvx"
     "beads|bd|$HOME/.local/bin/bd|$HOME/.local/bin/beads"
     "helm|helm|/usr/local/bin/helm"
@@ -579,8 +586,8 @@ prune_shadowed() {
 # backed up before V1 is removed.
 #
 # V1 is looked for in the two places this repo has installed it from: the brew
-# formula, and the install script's private prefix ~/.opencode. Only the
-# formula needs uninstalling. The prefix is left to prune_shadowed, which
+# formula, and the install script's directory ~/.opencode/bin. Only the
+# formula needs uninstalling. The directory is left to prune_shadowed, which
 # removes it once V2 is installed and actually runs.
 
 # Major version of the install-script copy in ~/.opencode, or nothing. V1

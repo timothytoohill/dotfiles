@@ -237,7 +237,7 @@ Anything about to be overwritten is first copied to
 ```
 
 Stages, in run order:
-`configs bashrc ssh-keys apt-remove apt guest-agent brew brew-packages`.
+`configs bashrc ssh-keys apt-remove apt guest-agent brew brew-packages llm`.
 Configs and keys go first because they need no privileges and no network, so
 they land even when a package stage fails.
 
@@ -338,3 +338,33 @@ credentials and config live in `~/.local/share/opencode`,
 `~/.local/state/opencode` and `~/.config/opencode`, none of which this goes
 near. Of `~/.opencode` only `bin` is removed: V2's plan agent keeps its plan
 files in `~/.opencode/plan`, and the directory can hold configuration too.
+
+**`llm` defaults to `gpt-6.2-sol`.** The `llm` stage runs last, once brew has
+installed the tool, and sets the model `llm` uses when no `-m` is given. Left
+alone, `llm` uses OpenAI's cheapest model. `gpt-6.2-sol` was picked in November
+2026 as the most capable OpenAI model that still answers a short prompt in
+about six seconds: `gpt-6.2-astra` scores a little higher, but took about nine
+seconds and costs four times as much. The model is `LLM_DEFAULT_MODEL` in
+`lib/setup-lib.sh`, where the comment has the figures.
+
+A default is a choice, so one already made is never replaced silently:
+
+| `llm models default` | setup |
+| --- | --- |
+| never set | sets `gpt-6.2-sol` |
+| `gpt-6.2-sol` | does nothing |
+| another model | **asks** before changing it |
+
+The default answer is no, and with no terminal to ask on, the model is kept
+with a warning. A no is not remembered, so the next run asks again; pass
+`--skip llm` to leave the stage out.
+
+An `llm` released before the model does not have it and refuses to make it the
+default. Only then does setup run `brew upgrade llm`, the one place it upgrades
+a formula. That also upgrades the formula's outdated dependencies, and gives
+`llm` a new Python environment without the plugins added by `llm install`.
+Setup names those plugins before the upgrade, and again afterwards with the
+command that puts them back. On a terminal, Homebrew lists everything the
+upgrade brings with it and asks before going ahead. A no there leaves `llm` and
+its default alone, though setup reports the upgrade as failed, since brew exits
+the same way for both.

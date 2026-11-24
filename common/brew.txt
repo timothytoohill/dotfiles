@@ -24,7 +24,8 @@
 # See ensure_opencode_v2 in lib/setup-lib.sh.
 anomalyco/tap/opencode-v2
 
-# CLI for talking to LLMs.
+# CLI for talking to LLMs. Its default model is set by the llm stage; see
+# LLM_DEFAULT_MODEL in lib/setup-lib.sh.
 llm
 
 # Agent memory. In homebrew-core; the install-script copy that ships to

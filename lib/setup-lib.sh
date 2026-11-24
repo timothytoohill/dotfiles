@@ -17,6 +17,7 @@
 #   configs     cmp(1) per file; identical files are not rewritten
 #   bashrc      managed block is diffed before the file is touched at all
 #   ssh-keys    adds only keys that are missing, and never removes one
+#   llm         default model is written only when it is not the wanted one
 #
 # Layout: each directory under an apps/ tree is an "app" whose contents mirror
 # $HOME. apps/tmux/.tmux.conf becomes ~/.tmux.conf, and nesting works, so
@@ -59,7 +60,7 @@ BEGIN_GLOB='# >>> dotfiles*>>>'
 END_GLOB='# <<< dotfiles*<<<'
 
 # In run order, which is how --help lists them.
-ALL_STAGES=(configs bashrc ssh-keys apt-remove apt guest-agent brew brew-packages)
+ALL_STAGES=(configs bashrc ssh-keys apt-remove apt guest-agent brew brew-packages llm)
 
 # Options
 DRY_RUN=false
@@ -823,6 +824,128 @@ stage_brew_packages() {
 }
 
 #==============================================================================
+# Stage: llm
+#==============================================================================
+#
+# llm answers with its default model whenever -m is not given, and the one it
+# ships with is OpenAI's cheapest, so that a first prompt costs next to
+# nothing. This stage makes the default LLM_DEFAULT_MODEL instead.
+#
+# gpt-6.2-sol was picked on 2026-11-23 as the most capable OpenAI model that
+# still answers quickly. At its default reasoning effort it scores 53 on the
+# Artificial Analysis Intelligence Index, against 57 for gpt-6.2-astra and 18
+# for gpt-6-luna, the model llm ships with. A short prompt took about 6
+# seconds, the same as the gpt-6-sol it replaced, where astra took about 9.
+# It costs $2 and $10 per million tokens in and out, a quarter of astra's
+# price. Lowering the reasoning effort made a short prompt no quicker and
+# drops the score to 41, so no model options are set.
+#
+# A default is a choice someone may have made, so it is treated as one:
+#
+#   never chosen       set, without asking
+#   already this one   nothing to do
+#   another model      ask first; with no terminal to ask on, keep it
+#
+# "Never chosen" means llm's config directory has no default_model.txt:
+# "llm models default" writes that file, and prints a built-in default until
+# it exists. Should llm ever keep the choice somewhere else, every default
+# would look never chosen and be replaced unasked.
+#
+# An llm released before the model does not have it and refuses to make it the
+# default, so llm is upgraded first -- the one place setup upgrades a formula,
+# since nothing else here depends on a version. "brew upgrade" also upgrades
+# the formula's outdated dependencies, and gives llm a new Python environment
+# without the plugins added by "llm install". Those are named before the
+# upgrade and again after it, so they can be put back.
+#
+# On a terminal Homebrew 7 lists what the upgrade brings with it and asks
+# before going ahead, so there the question about the model is followed by
+# brew's own. A no to brew leaves llm and its default as they were, but is
+# reported as a failed upgrade: brew exits 1 either way.
+
+LLM_DEFAULT_MODEL=gpt-6.2-sol
+
+# Whether the installed llm has model $1: "models list -m" prints the model's
+# line, and nothing for a model it does not have.
+llm_knows() { [[ -n $(llm models list -m "$1" 2>/dev/null) ]]; }
+
+# Consent to replace default model $1. With no terminal the answer is no.
+confirm_llm_model() {
+    local reply=''
+    if [[ ! -t 0 ]]; then
+        warn "kept llm's default model $1: no terminal to confirm the change to $LLM_DEFAULT_MODEL. Re-run interactively."
+        return 1
+    fi
+    printf '    %sChange the default model from %s to %s? [y/N]%s ' \
+        "$C_BOLD" "$1" "$LLM_DEFAULT_MODEL" "$C_RESET"
+    read -r reply || true
+    [[ $reply == [yY] || $reply == [yY][eE][sS] ]]
+}
+
+stage_llm() {
+    hdr "llm"
+    local logs current version plugins='' old=''
+    local chosen=false
+
+    # Under --only llm nothing has put brew's bin directory on PATH yet.
+    load_brew 2>/dev/null || true
+    if ! command -v llm >/dev/null 2>&1; then
+        if $DRY_RUN; then
+            info "llm is not installed yet; its default model is set once it is"
+        else
+            warn "llm is not installed; its default model was not set"
+        fi
+        return 0
+    fi
+
+    logs=$(llm logs path 2>/dev/null) || { bad failed "llm logs path"; return 1; }
+    current=$(llm models default 2>/dev/null) || { bad failed "llm models default"; return 1; }
+    [[ -f ${logs%/*}/default_model.txt ]] && chosen=true
+
+    if $chosen && [[ $current == "$LLM_DEFAULT_MODEL" ]]; then
+        ok "default model $current"
+        return 0
+    fi
+
+    if ! llm_knows "$LLM_DEFAULT_MODEL"; then
+        version=$(llm --version 2>/dev/null | awk '{print $NF}') || true
+        plugins=$(llm plugins 2>/dev/null | grep -o '"name": *"[^"]*"' | cut -d'"' -f4 | paste -sd' ' -) || true
+        old="llm $version, which does not have $LLM_DEFAULT_MODEL"
+        [[ -z $plugins ]] || old+="; that removes these plugins: $plugins"
+    fi
+
+    if $chosen; then
+        note found "default model $current; this setup's is $LLM_DEFAULT_MODEL"
+        if $DRY_RUN; then
+            act change "to $LLM_DEFAULT_MODEL -- would ask first${old:+, then upgrade $old}"
+            return 0
+        fi
+        [[ -z $old ]] || info "the change first upgrades $old"
+        if ! confirm_llm_model "$current"; then
+            note kept "default model $current"
+            return 0
+        fi
+    fi
+
+    if [[ -n $old ]]; then
+        act upgrade "$old"
+        if ! $DRY_RUN; then
+            brew upgrade llm || { bad failed "brew upgrade llm; the default model was left as it is"; return 1; }
+            if ! llm_knows "$LLM_DEFAULT_MODEL"; then
+                bad failed "llm does not have $LLM_DEFAULT_MODEL even after the upgrade; its default model was left as it is"
+                return 1
+            fi
+            [[ -z $plugins ]] || warn "'brew upgrade llm' removed the plugins added with 'llm install'. Put them back with: llm install $plugins"
+        fi
+    fi
+
+    act set "default model $LLM_DEFAULT_MODEL"
+    run llm models default "$LLM_DEFAULT_MODEL" \
+        || { bad failed "llm models default $LLM_DEFAULT_MODEL"; return 1; }
+    return 0
+}
+
+#==============================================================================
 # Stage: configs
 #==============================================================================
 
@@ -1489,6 +1612,8 @@ main() {
     run_stage guest-agent
     run_stage brew
     run_stage brew-packages
+    # Last, because it configures a tool that brew-packages installs.
+    run_stage llm
 
     summary
 }

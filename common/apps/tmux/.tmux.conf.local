@@ -450,6 +450,18 @@ set -as terminal-features 'tmux-256color:extkeys'
 # increase history size
 set -g history-limit 10000
 
+# name window tabs after the current directory, not the running program
+# tmux's default automatic-rename-format is #{pane_current_command}, so every
+# window running the same program got the same tab: with one opencode per
+# project, nine tabs out of ten read "opencode". The directory is what tells
+# them apart. It is the working directory of the foreground process in the
+# window's active pane, and the home directory shows as ~ rather than as the
+# account name. A manual rename (<prefix> ,) still sticks, because it turns
+# automatic-rename off for that window. The default's "[tmux]" in copy mode and
+# "[dead]" for a dead pane are left out on purpose: the tab always names the
+# directory.
+setw -g automatic-rename-format '#{?#{==:#{pane_current_path},#{HOME}},~,#{b:pane_current_path}}'
+
 # START: next/prev window keys
 bind -n C-S-Left previous-window
 bind -n C-S-Right next-window

@@ -467,6 +467,16 @@ bind -n C-S-Left previous-window
 bind -n C-S-Right next-window
 # END: next/prev window keys
 
+# Ctrl+Shift+< and > move the active window and keep it selected. Terminals
+# can report either the base key (, or .) or the shifted character (< or >)
+# with both modifiers. Without an explicit source, swap-window moves the
+# window containing the marked pane, even if it is in another session.
+# run -C expands the current session ID at keypress time.
+bind -n C-S-, run -C 'swap-window -d -s #{session_id}: -t :-1'
+bind -n C-S-. run -C 'swap-window -d -s #{session_id}: -t :+1'
+bind -n C-S-< run -C 'swap-window -d -s #{session_id}: -t :-1'
+bind -n C-S-> run -C 'swap-window -d -s #{session_id}: -t :+1'
+
 # force Vi mode
 #   really you should export VISUAL or EDITOR environment variable, see manual
 #set -g status-keys vi

@@ -207,6 +207,33 @@ The stage also keeps `~/.ssh` at `700` and the file at `600`. Ubuntu's umask of
 Debian and Ubuntu patch `sshd` to accept it while the group holds only its
 owner, as per-user groups do, but that is not worth depending on.
 
+## Moving tmux tabs
+
+Hold `Ctrl+Shift` and press `,` (`<`) or `.` (`>`) to move the current tab
+left or right. The arrow keys with the same modifiers switch tabs. Neither
+shortcut needs the tmux prefix.
+
+VS Code's integrated terminal needs two keybindings to send these punctuation
+keys to tmux. Open **Preferences: Open Keyboard Shortcuts (JSON)** and add
+these entries to the array. With Remote SSH, do this in the local editor.
+
+```json
+[
+  {
+    "key": "ctrl+shift+,",
+    "command": "workbench.action.terminal.sendSequence",
+    "args": { "text": "\u001b[44;6u" },
+    "when": "terminalFocus && terminalAltBufferActive"
+  },
+  {
+    "key": "ctrl+shift+.",
+    "command": "workbench.action.terminal.sendSequence",
+    "args": { "text": "\u001b[46;6u" },
+    "when": "terminalFocus && terminalAltBufferActive"
+  }
+]
+```
+
 ## Copies, not symlinks
 
 Files are copied, so `$HOME` keeps working if this repo is moved or deleted.
